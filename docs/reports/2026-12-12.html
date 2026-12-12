@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta id="viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="report-date" content="2026-12-12">
+  <meta name="report-title" content="第1回：2022〜2026年の変遷と現在地：Webアプリ開発 vs 業務アプリ開発のAI活用">
+  <meta name="report-tags" content="Webアプリ,業務アプリ,2022-2026変遷,AIコーディング,仕様駆動開発,MCP,レガシー移行,ガバナンス">
+  <meta name="report-summary" content="2022年の補完型AIから2026年の自律エージェント・MCP標準化までの変遷を整理。Webアプリ開発と業務アプリ開発それぞれの最新動向、開発フローの変化、品質・ガバナンス課題を比較解説する創刊号。">
+  <title>第1回：2022〜2026年の変遷と現在地：Webアプリ開発 vs 業務アプリ開発のAI活用</title>
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('ai-dev-trends-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var savedView = localStorage.getItem('ai-dev-trends-view');
+        if (savedView === 'desktop') {
+          var vp = document.getElementById('viewport-meta');
+          if (vp) vp.setAttribute('content', 'width=860');
+          document.documentElement.setAttribute('data-view', 'desktop');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ==========================================================================
+       Design Tokens (Light / Dark) — 後日のデザイン調整はここの変数を編集
+       ========================================================================== */
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f4f8;
+      --border: #dde3ec;
+      --border-strong: #c5cfdd;
+      --text: #17202e;
+      --text-secondary: #425166;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #e8f0fe;
+      --accent-border: #bfd4fa;
+      --axis-a: #1d4ed8;
+      --axis-a-soft: #eaf1fe;
+      --axis-b: #0f766e;
+      --axis-b-soft: #e6f6f4;
+      --warn-bg: #fef9ec;
+      --warn-border: #ecd69c;
+      --warn-text: #7c5210;
+      --tag-bg: #eef2f7;
+      --tag-text: #334155;
+      --table-head: #eef2f7;
+      --table-stripe: #fafbfd;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 8px;
+      --radius-sm: 5px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0e131a;
+      --surface: #151c26;
+      --surface-subtle: #1b2431;
+      --border: #283446;
+      --border-strong: #39485f;
+      --text: #e6edf6;
+      --text-secondary: #b6c3d4;
+      --text-muted: #8496ad;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-soft: #17283f;
+      --accent-border: #264770;
+      --axis-a: #60a5fa;
+      --axis-a-soft: #16263c;
+      --axis-b: #2dd4bf;
+      --axis-b-soft: #122c2c;
+      --warn-bg: #262015;
+      --warn-border: #594722;
+      --warn-text: #e9c97b;
+      --tag-bg: #1e2938;
+      --tag-text: #cbd5e1;
+      --table-head: #1b2534;
+      --table-stripe: #18202c;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.65;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px 16px 44px;
+    }
+
+    /* Header bar */
+    .report-header-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 11px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .back-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .ctrl-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Title & meta */
+    .report-title-block {
+      margin-bottom: 14px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .date-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 7px;
+    }
+
+    .issue-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 4px;
+      padding: 1px 7px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
+      font-weight: 700;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tag-chip {
+      font-size: 10.5px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border-radius: 3px;
+      padding: 2px 6px;
+    }
+
+    /* 3-line summary box */
+    .summary-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-box-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+
+    .summary-box ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .summary-box li {
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .summary-box li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Toolbar for accordion controls */
+    .section-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+
+    .section-toolbar-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .accordion-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Accordion (<details> / <summary>) */
+    details.panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    details.panel > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      background: var(--surface);
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+
+    details.panel > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.panel > summary:hover {
+      background: var(--surface-subtle);
+    }
+
+    details.panel[open] > summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .axis-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .axis-pill.overview {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .axis-pill.axis-a {
+      background: var(--axis-a-soft);
+      color: var(--axis-a);
+    }
+
+    .axis-pill.axis-b {
+      background: var(--axis-b-soft);
+      color: var(--axis-b);
+    }
+
+    .summary-caret {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+
+    details.panel[open] > summary .summary-caret {
+      transform: rotate(90deg);
+    }
+
+    .panel-body {
+      padding: 12px 14px 14px;
+    }
+
+    /* Compact data tables (10.5px) */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 8px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      line-height: 1.5;
+      min-width: 560px;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      background: var(--table-head);
+      color: var(--text);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--table-stripe);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .col-narrow {
+      width: 96px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    /* 4-item sub-sections inside each axis */
+    .sub-block {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sub-block:first-child {
+      padding-top: 0;
+    }
+
+    .sub-block:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .sub-block h3 {
+      margin: 0 0 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 3px;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .sub-block p {
+      margin: 0 0 6px;
+      color: var(--text-secondary);
+    }
+
+    .sub-block ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .sub-block li {
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .sub-block li:last-child {
+      margin-bottom: 0;
+    }
+
+    .sub-block strong {
+      color: var(--text);
+    }
+
+    /* Callout note */
+    .callout {
+      margin-top: 8px;
+      padding: 8px 10px;
+      font-size: 11.8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: var(--radius-sm);
+    }
+
+    /* KPI compact strip (PC-like 3-column maintained even on compact widths) */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
+
+    .stat-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Source list */
+    .source-list {
+      list-style: none;
+      padding-left: 0 !important;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .source-list li {
+      font-size: 11.8px;
+      line-height: 1.5;
+      padding: 5px 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .source-meta {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Next focus box */
+    .next-watch {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+
+    .next-watch h2 {
+      margin: 0 0 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .next-watch ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+    }
+
+    .report-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0 4px;
+    }
+
+    /* スマホでもPCライクな密度と表構造を維持（最小限の余白調整のみ） */
+    @media (max-width: 600px) {
+      .container {
+        padding: 12px 10px 30px;
+      }
+      h1 {
+        font-size: 16px;
+      }
+      .stat-strip {
+        gap: 5px;
+      }
+      .stat-card {
+        padding: 6px 7px;
+      }
+      .stat-val {
+        font-size: 13px;
+      }
+      .section-toolbar {
+        flex-wrap: wrap;
+      }
+      .report-footer {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header-nav">
+      <a class="back-link" href="../index.html">← 一覧へ戻る</a>
+      <div class="controls">
+        <button type="button" id="view-toggle" class="ctrl-btn" aria-pressed="false" title="スマホでもPC幅（860px）で全体表示する切替">PC幅</button>
+        <button type="button" id="theme-toggle" class="ctrl-btn" aria-label="ライト・ダークテーマ切替">Theme</button>
+      </div>
+    </header>
+
+    <article>
+      <div class="report-title-block">
+        <div class="meta-row">
+          <time class="date-badge" datetime="2026-12-12">2026-12-12</time>
+          <span class="issue-badge">第1回（創刊号）</span>
+        </div>
+        <h1>2022〜2026年の変遷と現在地：Webアプリ開発 vs 業務アプリ開発のAI活用</h1>
+        <div class="tag-list">
+          <span class="tag-chip">Webアプリ</span>
+          <span class="tag-chip">業務アプリ</span>
+          <span class="tag-chip">2022-2026変遷</span>
+          <span class="tag-chip">AIコーディング</span>
+          <span class="tag-chip">仕様駆動開発</span>
+          <span class="tag-chip">MCP</span>
+          <span class="tag-chip">レガシー移行</span>
+          <span class="tag-chip">ガバナンス</span>
+        </div>
+      </div>
+
+      <!-- 冒頭：今回の3行まとめ -->
+      <section class="summary-box" aria-label="今回の3行まとめ">
+        <h2 class="summary-box-title">今回の3行まとめ</h2>
+        <ol>
+          <li><strong>補完から自律エージェントへ移行完了：</strong>2022年の行単位補完から4年で、2026年はコーディング支援・エージェント利用（65.9%）が汎用チャット（62.5%）を逆転し、仕様・テスト・レビュー中心の協働体制が標準化した。</li>
+          <li><strong>Webアプリ開発は「速度」から「保守性と仕様駆動」へ軸足移動：</strong>Vibe Codingの反動とコード重複+81%・リファクタリング-70%の保守性ギャップを受け、仕様書・型安全性・自動検証ゲート（CI/CD）を前提とした開発へ回帰している。</li>
+          <li><strong>業務アプリ開発は「MCP標準化」と「エージェント統治」が本番フェーズに：</strong>Linux Foundation傘下AAIFでのMCP/<code>AGENTS.md</code>標準化により業務システム連携とレガシー移行が進む一方、OWASP ASI Top 10 2026に代表される権限・監査・業務ルール検証が最大の関門となっている。</li>
+        </ol>
+      </section>
+
+      <div class="section-toolbar">
+        <span class="section-toolbar-hint">各セクションは見出しクリックで開閉できます。</span>
+        <div class="accordion-actions">
+          <button type="button" id="expand-all" class="ctrl-btn">すべて開く</button>
+          <button type="button" id="collapse-all" class="ctrl-btn">すべて閉じる</button>
+        </div>
+      </div>
+
+      <!-- 全体俯瞰：2022〜2026年変遷 ＆ 2軸比較 -->
+      <details class="panel" open>
+        <summary>
+          <span class="summary-left">
+            <span class="axis-pill overview">全体俯瞰</span>
+            <span>2022〜2026年の変遷タイムライン ＆ 2軸の現在地比較</span>
+          </span>
+          <span class="summary-caret">▶</span>
+        </summary>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-narrow">フェーズ</th>
+                  <th>主流のAI活用形態</th>
+                  <th>Webアプリ開発（軸A）</th>
+                  <th>業務アプリ開発（軸B）</th>
+                  <th>象徴的マイルストーン</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-narrow">2022–2023<br>補完・チャット期</td>
+                  <td>インライン補完＋ブラウザチャットへの手動コピペ</td>
+                  <td>ボイラープレート生成、単体テスト作成、UI部品の試作が急速普及</td>
+                  <td>情報漏洩懸念から利用禁止・PoC止まりが多数。RAG社内QAが先行</td>
+                  <td>GitHub Copilot一般提供、ChatGPT登場による個人利用爆発</td>
+                </tr>
+                <tr>
+                  <td class="col-narrow">2024<br>IDE統合期</td>
+                  <td>リポジトリ横断のコンテキスト参照・マルチファイル編集</td>
+                  <td>AIネイティブIDEが浸透。フロント〜APIの一括生成が現実的に</td>
+                  <td>閉域・法人向けLLM環境の整備が進行。MCP公開で標準接続の芽が出現</td>
+                  <td>AIネイティブIDE普及、AnthropicによるMCP（Model Context Protocol）公開</td>
+                </tr>
+                <tr>
+                  <td class="col-narrow">2025<br>エージェント標準化期</td>
+                  <td>CLI／クラウド型の自律コーディングエージェント</td>
+                  <td>「Vibe Coding」が流行する一方、大規模開発で仕様駆動開発（SDD）が台頭</td>
+                  <td>レガシー解析・移行の実験が拡大。12月にLinux Foundation傘下AAIF設立</td>
+                  <td>DORA 2025「AIは組織の増幅器」、AAIF設立（MCP / <code>AGENTS.md</code> / goose寄贈）</td>
+                </tr>
+                <tr>
+                  <td class="col-narrow">2026（現在地）<br>本番統治・二極化期</td>
+                  <td>規約（<code>AGENTS.md</code>）＋MCP連携＋ガードレール付きエージェント運用</td>
+                  <td>TypeScript首位維持。生成速度よりPRレビュー・重複抑制・保守性担保が焦点</td>
+                  <td>MCPの本番導入が加速。OWASP ASI/MCP Top 10準拠の権限統制とHITL移行が定着</td>
+                  <td>Stack Overflow 2026 / Octoverse 2026 / GitClear 2026 / OWASP ASI Top 10 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-narrow">比較観点</th>
+                  <th>軸A：Webアプリ開発（SaaS・モダンWeb）</th>
+                  <th>軸B：業務アプリ開発（社内システム・レガシー）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-narrow">主戦場・強み</td>
+                  <td>新規機能実装、UI/API高速試作、型付きスタック（TypeScript等）での自律実装</td>
+                  <td>既存DB/ERP/SaaSのMCP横断連携、仕様書欠損レガシーの解読・段階的移行</td>
+                </tr>
+                <tr>
+                  <td class="col-narrow">ボトルネック</td>
+                  <td>人間によるPRレビュー負荷、コード重複・技術的負債の蓄積、テスト網羅性</td>
+                  <td>暗黙知・例外業務ルールの検証、最小権限設計、監査ログ・データ統制</td>
+                </tr>
+                <tr>
+                  <td class="col-narrow">品質・統制の鍵</td>
+                  <td>仕様駆動開発（SDD）、<code>AGENTS.md</code>、静的解析・自動テスト・小さなPR単位</td>
+                  <td>MCPゲートウェイによる権限・監査の一元化、OWASP ASI対策、Human-in-the-Loop承認</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- 軸A：Webアプリ開発 -->
+      <details class="panel">
+        <summary>
+          <span class="summary-left">
+            <span class="axis-pill axis-a">軸A：Webアプリ開発</span>
+            <span>SaaS・モダンWeb・AIコーディング・品質担保</span>
+          </span>
+          <span class="summary-caret">▶</span>
+        </summary>
+        <div class="panel-body">
+          <div class="stat-strip" aria-label="軸Aの主要指標">
+            <div class="stat-card">
+              <div class="stat-val">65.9%</div>
+              <div class="stat-lbl">コーディング支援/エージェント利用（汎用チャット62.5%を逆転 / SO 2026）</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">+81%</div>
+              <div class="stat-lbl">コードブロック重複の増加（2023→2026 / GitClear 2026）</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">-70%</div>
+              <div class="stat-lbl">リファクタリング移動行の減少（2022比 / GitClear 2026）</div>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">①</span>トレンド・新ツール動向</h3>
+            <ul>
+              <li><strong>エージェント利用が汎用チャットを逆転：</strong>Stack Overflow Developer Survey 2026では、AIコーディング支援／エージェント利用が65.9%となり汎用AIチャット（62.5%）を上回った。開発環境と直結したマルチステップ実行が標準化している。</li>
+              <li><strong>AI親和性の高い技術スタックへの収斂：</strong>GitHub Octoverse 2026ではTypeScriptがPython・JavaScriptを抑え引き続き首位を維持。コンパイラ・型システムによる即時フィードバックがAIエージェントの自己修正ループと相性が良いことが後押ししている。</li>
+              <li><strong>リポジトリ規約の標準化（<code>AGENTS.md</code>）：</strong>2025年12月にLinux Foundation傘下のAgentic AI Foundation（AAIF）へ寄贈された<code>AGENTS.md</code>が、複数エージェント間で設計方針・テストコマンド・禁止事項を共有する事実上の標準として定着した。</li>
+            </ul>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">②</span>開発ワークフローの変化</h3>
+            <ul>
+              <li><strong>「Vibe Coding」から「仕様駆動開発（Spec-Driven Development）」へ：</strong>自然言語の対話だけで作り進めるVibe Codingはプロトタイプに有効な一方、中長期の保守で設計逸脱を招くため、2025年後半〜2026年は「仕様（Spec）を正本として先に記述→エージェントが実装→仕様適合を自動検証」するSDDが主流化している。</li>
+              <li><strong>開発者の重心移動：</strong>コードを書く作業そのものから、要件分解・インターフェース設計・テスト観点定義・PRレビューへと工数配分が明確に移行。CI上で静的解析・単体/E2Eテストを回しエージェントに自律修正させるループが一般化した。</li>
+            </ul>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">③</span>浮上している課題・アンチパターン</h3>
+            <ul>
+              <li><strong>「保守性ギャップ（Maintainability Gap）」の拡大：</strong>GitClearの2026年調査では、2023〜2026年でコードブロック重複が+81%、コミット内コピペが+41%、例外握りつぶし等のエラー隠蔽パターンが+47%増加した一方、リファクタリング（移動行）は2022年比で-70%まで低下。「既存抽象を再利用せず新規に書き足す」AI特有の傾向が技術的負債を加速させている。</li>
+              <li><strong>DORAが示す「増幅器（鏡）」効果：</strong>DORAのAI開発レポートでは、AI導入自体は自動的にデリバリー安定性を高めず、テスト自動化や小さなバッチサイズなど基礎的なエンジニアリング能力が弱いチームでは逆に不安定さや手戻りを増幅させると指摘されている。</li>
+              <li><strong>サプライチェーンとレビュー疲弊：</strong>大量のAI生成PRがレビュアーの認知限界を超え、実質的な「ゴム印承認（LGTM形骸化）」に陥るアンチパターンや、存在しないパッケージ名を狙う依存関係リスク（Slopsquatting）への防御が必須になっている。</li>
+            </ul>
+            <div class="callout"><strong>実務上のアンチパターン：</strong>仕様・テスト基準・リポジトリ規約を整備しないまま巨大な単一PRをAIに一括生成させること。結果としてレビュー不能・重複コード増殖・障害時の原因追跡困難を招く。</div>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">④</span>注目ソース・参考リンク</h3>
+            <ul class="source-list">
+              <li>
+                <a href="https://survey.stackoverflow.co/2026/ai" target="_blank" rel="noopener noreferrer">Stack Overflow Developer Survey 2026 — AI</a>
+                <span class="source-meta">コーディング支援・エージェント利用（65.9%）が汎用チャットを上回った2026年調査結果。</span>
+              </li>
+              <li>
+                <a href="https://octoverse.github.com/" target="_blank" rel="noopener noreferrer">GitHub Octoverse 2026</a>
+                <span class="source-meta">AIエージェントによる開発活動の急増とTypeScript首位の言語動向。</span>
+              </li>
+              <li>
+                <a href="https://dora.dev/dora-report-2025/" target="_blank" rel="noopener noreferrer">DORA — State of AI-assisted Software Development 2025</a> / <a href="https://dora.dev/insights/balancing-ai-tensions/" target="_blank" rel="noopener noreferrer">Balancing AI tensions (2026)</a>
+                <span class="source-meta">AIが組織の既存エンジニアリング能力を増幅する特性とSDLC全体での最適活用指針。</span>
+              </li>
+              <li>
+                <a href="https://www.gitclear.com/the_ai_code_quality_maintainability_gap" target="_blank" rel="noopener noreferrer">GitClear — The Maintainability Gap: 2026 AI Code Quality Research</a>
+                <span class="source-meta">コード重複+81%・リファクタリング-70%・エラー隠蔽+47%などの保守性指標推移。</span>
+              </li>
+              <li>
+                <a href="https://blog.github.com/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/" target="_blank" rel="noopener noreferrer">GitHub Blog — Spec-driven development with AI</a> / <a href="https://aaif.io/projects/agents-md" target="_blank" rel="noopener noreferrer">AAIF — AGENTS.md</a>
+                <span class="source-meta">仕様駆動開発（SDD）のアプローチと、Linux Foundation傘下で標準化されたAGENTS.md仕様。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </details>
+
+      <!-- 軸B：業務アプリ開発 -->
+      <details class="panel">
+        <summary>
+          <span class="summary-left">
+            <span class="axis-pill axis-b">軸B：業務アプリ開発</span>
+            <span>社内システム・レガシー移行・MCP/エージェント連携・ガバナンス</span>
+          </span>
+          <span class="summary-caret">▶</span>
+        </summary>
+        <div class="panel-body">
+          <div class="stat-strip" aria-label="軸Bの主要トピック">
+            <div class="stat-card">
+              <div class="stat-val">AAIF</div>
+              <div class="stat-lbl">MCP・AGENTS.mdがLinux Foundation傘下の中立ガバナンスへ移管（2025年末〜）</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">~50%</div>
+              <div class="stat-lbl">ソフトウェア企業の約半数がMCPを本番活用段階へ（Stacklok 2026）</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">ASI 10</div>
+              <div class="stat-lbl">OWASP Top 10 for Agentic Applications 2026 &amp; MCP Top 10が統制基準に</div>
+            </div>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">①</span>トレンド・新ツール動向</h3>
+            <ul>
+              <li><strong>MCPのエンタープライズ基盤化：</strong>2025年12月にModel Context Protocol（MCP）がLinux Foundation傘下のAgentic AI Foundation（AAIF）へ寄贈されたことで、特定ベンダー依存の懸念が後退。2026年はDB・ERP・チケット管理・ID基盤を統一仕様でつなぎ、従来のN×M個別連携を解消する業務基盤として本番採用が進んだ。</li>
+              <li><strong>Agenticレガシーモダナイゼーションの具体化：</strong>クラウドベンダーやエンタープライズ向け開発プラットフォーム各社が、既存業務アプリのコード解析・依存関係抽出・段階的コード変換を自律エージェントで支援し、MCP経由で企業コンテキストへ接続する構成を相次いで打ち出している。</li>
+              <li><strong>セキュリティ標準の整備：</strong>OWASPが「Top 10 for Agentic Applications 2026（ASI01〜ASI10）」および「OWASP MCP Top 10」を整備。従来のLLMアプリ向け対策から、ツール実行・権限委譲・外部システム操作を伴う業務エージェント向け統制へ基準がアップデートされた。</li>
+            </ul>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">②</span>開発ワークフローの変化</h3>
+            <ul>
+              <li><strong>「仕様書なきレガシー」の逆算ドキュメント化が入口に：</strong>長期運用された業務システムの刷新では、いきなりコード変換するのではなく、まずAIエージェントに既存コード・DBスキーマ・バッチ処理から業務仕様と回帰テスト仕様を抽出させ、業務担当者と突き合わせる手順が定着しつつある。</li>
+              <li><strong>Human-in-the-Loop（HITL）を前提とした段階的移行：</strong>決済・会計・顧客データなど1件の誤変換が業務停止に直結する領域では、変換タスク自体はエージェントに任せつつ、境界条件・例外処理の検証と本番反映の承認ゲートを人間（業務アナリスト＋開発者）が担う役割分担が標準になっている。</li>
+              <li><strong>既存業務アプリへの「MCPフロントエンド」後付け：</strong>全面刷新コストを抑える選択肢として、既存システムに読み取り中心・権限制御済みのMCPサーバー層を被せ、社内エージェントから安全に横断参照・定型申請を行わせる構成が増えている。</li>
+            </ul>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">③</span>浮上している課題・アンチパターン</h3>
+            <ul>
+              <li><strong>暗黙知・独自業務ルールの誤解釈：</strong>レガシー移行では、構文変換は高精度でも「当時の法制度や特例運用に由来する暗黙の業務ロジック」をAIが現代の一般論で書き換えてしまい、表面上は動くが業務整合性が壊れる事例が課題視されている。</li>
+              <li><strong>エージェント権限過剰とMCP固有の攻撃面：</strong>OWASP ASI Top 10 2026が警告する「Agent Identity &amp; Privilege Abuse（ASI03）」「Tool Misuse（ASI02）」「Agent Goal Hijack（ASI01）」「Memory &amp; Context Poisoning（ASI06）」、さらにMCPサーバー改ざんやツールポイズニングなど、従来のAPI認証だけでは防げないリスクが顕在化している。</li>
+              <li><strong>シャドーMCP／監査不能な野良エージェント：</strong>現場が個別にローカルMCPサーバーや個人APIキーを社内データへ接続してしまう「シャドーAIの高度化」がガバナンス上の死角になりやすい。誰が・どの権限で・どのツールを呼んだかを記録するゲートウェイ整備が追いついていない組織が多い。</li>
+            </ul>
+            <div class="callout"><strong>実務上のアンチパターン：</strong>業務システムの全権限トークンをそのままAIエージェント／MCPサーバーに渡すこと、および回帰テスト資産（入出力スナップショット等）なしにレガシーの一括書き換えを試みること。</div>
+          </div>
+
+          <div class="sub-block">
+            <h3><span class="sub-num">④</span>注目ソース・参考リンク</h3>
+            <ul class="source-list">
+              <li>
+                <a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation" target="_blank" rel="noopener noreferrer">Linux Foundation — Agentic AI Foundation (AAIF) 設立発表</a>
+                <span class="source-meta">MCP・AGENTS.md・gooseの中立ガバナンス移管と標準化体制の公式アナウンス。</span>
+              </li>
+              <li>
+                <a href="https://modelcontextprotocol.io/development/roadmap" target="_blank" rel="noopener noreferrer">Model Context Protocol (MCP) — Official Roadmap</a> / <a href="https://stacklok.com/resources/state-of-mcp-in-software-2026/" target="_blank" rel="noopener noreferrer">Stacklok — State of MCP in Software 2026</a>
+                <span class="source-meta">MCP仕様のロードマップ（次期2027年3月目標）および企業における本番導入・セキュリティ統制の現状。</span>
+              </li>
+              <li>
+                <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/" target="_blank" rel="noopener noreferrer">OWASP Top 10 for Agentic Applications 2026</a> / <a href="https://owasp.org/projects/mcp-top-10" target="_blank" rel="noopener noreferrer">OWASP MCP Top 10</a>
+                <span class="source-meta">自律エージェントの10大リスク（ASI01〜ASI10）およびMCP接続時のセキュリティ要件。</span>
+              </li>
+              <li>
+                <a href="https://dev.to/aws/dev-track-spotlight-modernize-legacy-applications-with-agentic-ai-dev333-4cfa" target="_blank" rel="noopener noreferrer">AWS DEV Track — Modernize Legacy Applications with Agentic AI</a> / <a href="https://www.outsystems.com/blog/posts/agentic-legacy-modernization" target="_blank" rel="noopener noreferrer">OutSystems — Agentic Legacy Modernization (2026)</a>
+                <span class="source-meta">エージェントによるレガシー刷新におけるHuman-in-the-Loop検証とMCP活用の実践動向。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </details>
+
+      <section class="next-watch" aria-label="次回以降の定点観測ポイント">
+        <h2>次回以降の定点観測ポイント</h2>
+        <ul>
+          <li><strong>Webアプリ開発：</strong>仕様駆動開発（SDD）ツールの実運用事例、AI生成コード向け品質ゲート（重複・セキュリティ自動検出）の標準化、自律PRレビューエージェントの精度と限界。</li>
+          <li><strong>業務アプリ開発：</strong>MCP 2027年3月仕様に向けた認証・認可強化、エンタープライズ向けMCPゲートウェイ／監査基盤の普及、レガシー移行での回帰テスト自動生成プラクティス。</li>
+        </ul>
+      </section>
+    </article>
+
+    <footer class="report-footer">
+      <span>出典はすべて外部公開情報のみで構成 / <a href="../index.html">レポート一覧へ戻る</a></span>
+      <span>発行日：2026-12-12</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var THEME_KEY = 'ai-dev-trends-theme';
+      var VIEW_KEY = 'ai-dev-trends-view';
+
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('theme-toggle');
+      var viewBtn = document.getElementById('view-toggle');
+      var viewportMeta = document.getElementById('viewport-meta');
+
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (themeBtn) {
+          themeBtn.textContent = theme === 'dark' ? '☀ ライト' : '☾ ダーク';
+          themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+        }
+      }
+
+      function applyView(mode) {
+        var isDesktop = mode === 'desktop';
+        if (viewportMeta) {
+          viewportMeta.setAttribute('content', isDesktop ? 'width=860' : 'width=device-width, initial-scale=1.0');
+        }
+        root.setAttribute('data-view', isDesktop ? 'desktop' : 'auto');
+        if (viewBtn) {
+          viewBtn.setAttribute('aria-pressed', String(isDesktop));
+          viewBtn.textContent = isDesktop ? 'PC幅: ON' : 'PC幅';
+        }
+      }
+
+      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+      applyView(root.getAttribute('data-view') === 'desktop' ? 'desktop' : 'auto');
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        });
+      }
+
+      if (viewBtn) {
+        viewBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-view') === 'desktop' ? 'auto' : 'desktop';
+          applyView(next);
+          try { localStorage.setItem(VIEW_KEY, next); } catch (e) {}
+        });
+      }
+
+      var expandBtn = document.getElementById('expand-all');
+      var collapseBtn = document.getElementById('collapse-all');
+      var panels = Array.prototype.slice.call(document.querySelectorAll('details.panel'));
+
+      if (expandBtn) {
+        expandBtn.addEventListener('click', function () {
+          for (var i = 0; i < panels.length; i++) panels[i].open = true;
+        });
+      }
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          for (var i = 0; i < panels.length; i++) panels[i].open = false;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
